@@ -9,7 +9,6 @@
 </head>
 
 <body class="layout-topbar" data-mode="efektif">
-  <!-- Checkbox CSS-only untuk toggle sidebar (tanpa JS) -->
   <input type="checkbox" id="toggle-sidebar" class="sr-only-toggle" aria-hidden="true">
 
   <header class="topbar">
@@ -57,40 +56,35 @@
             <p>
               Bunga dihitung dari sisa pokok pinjaman tiap bulan. Seiring pokok berkurang, nominal bunganya ikut mengecil.
             </p>
-            <div class="rumus-info">Rumus: Sisa Pokok × (Bunga Tahun ÷ 12)</div>
+            <div class="rumus-info">Rumus: Sisa Pokok &times; (Bunga Tahun &divide; 12)</div>
           </aside>
         </div>
       </div>
 
       <div class="kotak-simulasi">
         <h2>SIMULASI KREDIT BUNGA EFEKTIF</h2>
-        <br>
 
         <div class="baris-form">
           <label for="modal">Jumlah Pinjaman</label>
           <input type="text" id="modal" inputmode="numeric" placeholder="Contoh: 200.000">
         </div>
-        <br>
 
         <div class="baris-form">
           <label for="jangka-waktu">Jangka waktu</label>
           <input type="number" id="jangka-waktu" min="1" placeholder="12">
           <span>Bulan</span>
         </div>
-        <br>
 
         <div class="baris-form">
           <label for="suku-bunga">Suku Bunga</label>
           <input type="number" id="suku-bunga" step="any" min="0" placeholder="2">
           <span>% / Tahun</span>
         </div>
-        <br>
 
         <div class="baris-form">
           <label for="tanggal">Tanggal Pinjaman</label>
           <input type="date" id="tanggal">
         </div>
-        <br>
 
         <button type="button" id="btn-hitung">Hitung Simulasi</button>
 
@@ -112,22 +106,20 @@
 
           <div class="blok-laporan">
             <div class="judul-blok">TABEL ANGSURAN</div>
-            <div style="overflow-x: auto;">
-              <table class="tabel-angsuran">
-                <thead id="head-tabel-angsuran">
-                  <tr>
-                    <th>No</th>
-                    <th>Tgl. Angsuran</th>
-                    <th>Angsuran Pokok</th>
-                    <th>Angsuran Bunga</th>
-                    <th>Total Angsuran</th>
-                    <th>Sisa Pinjaman</th>
-                  </tr>
-                </thead>
-                <tbody id="body-tabel-angsuran"></tbody>
-                <tfoot id="foot-tabel-angsuran"></tfoot>
-              </table>
-            </div>
+            <table class="tabel-angsuran">
+              <thead id="head-tabel-angsuran">
+                <tr>
+                  <th>No</th>
+                  <th>Tgl. Angsuran</th>
+                  <th>Angsuran Pokok</th>
+                  <th>Angsuran Bunga</th>
+                  <th>Total Angsuran</th>
+                  <th>Sisa Pinjaman</th>
+                </tr>
+              </thead>
+              <tbody id="body-tabel-angsuran"></tbody>
+              <tfoot id="foot-tabel-angsuran"></tfoot>
+            </table>
           </div>
 
           <div class="blok-laporan" id="blok-grafik">

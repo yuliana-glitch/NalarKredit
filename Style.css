@@ -51,24 +51,28 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
   display: flex;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   background-color: var(--latar-halaman);
   color: var(--teks-sekunder);
 }
 
 body.layout-topbar {
   display: block;
-  min-width: 960px;
-  overflow-x: auto;
+  min-width: 0;
 }
 
 .app-body {
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: calc(100vh - 60px);
 }
 
@@ -169,15 +173,11 @@ body:has(#toggle-sidebar:checked) .sidebar {
 4. AREA KONTEN UTAMA & PANEL INFO SAMPING
    ========================================= */
 .main-content {
+  position: relative;
   flex: 1;
   min-width: 0;
   padding: 32px 40px;
-}
-
-/* Latar ambient halus untuk area perhitungan (.main-content) */
-.main-content {
-  position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--latar-halaman);
   background-image:
     radial-gradient(circle at 90% 10%, rgba(236, 72, 153, 0.08) 0%, transparent 38%),
@@ -199,19 +199,20 @@ body:has(#toggle-sidebar:checked) .sidebar {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   margin-bottom: 18px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--garis-pemisah);
-  overflow: visible;
 }
 
 .header-judul-info h1 {
   margin: 0;
-  font-size: 26px;
+  min-width: 0;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.2;
   color: var(--teks-utama);
   letter-spacing: 0.5px;
-  white-space: nowrap;
-  flex-shrink: 0;
+  overflow-wrap: anywhere;
 }
 
 .info-anchor {
@@ -250,13 +251,10 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .panel-info-samping {
   display: none;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: min(360px, 48vw);
+  width: min(360px, 85vw);
   padding: 12px 14px;
   background: var(--latar-kartu);
   border: 1px solid var(--garis-pemisah);
@@ -271,15 +269,10 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .panel-info-samping.aktif {
   display: block;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
 }
 
 .panel-info-samping[hidden] {
   display: none !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
 }
 
 .panel-info-header {
@@ -320,31 +313,26 @@ body:has(#toggle-sidebar:checked) .sidebar {
   margin-bottom: 24px;
 }
 
-@media (max-width: 900px) {
-  .panel-info-samping {
-    width: min(340px, 85vw);
-  }
-}
-
 /* =========================================
 5. KOTAK FORM SIMULASI & LAPORAN
    ========================================= */
 .kotak-simulasi {
   width: 100%;
+  min-width: 0;
   background-color: var(--latar-kartu);
   border: 1.5px solid var(--garis-form);
   border-top: 4px solid var(--biru-utama);
   border-radius: 10px;
-  padding: 20px 14px;
+  padding: 20px 18px;
   box-shadow: 0 4px 14px var(--bayangan-lembut);
 }
 
 .kotak-simulasi h2 {
-  font-size: 20px;
+  font-size: clamp(17px, 2vw, 20px);
   font-weight: 500;
   line-height: 1.3;
   color: var(--teks-utama);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--garis-pemisah);
 }
@@ -352,9 +340,9 @@ body:has(#toggle-sidebar:checked) .sidebar {
 .baris-form {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
   gap: 12px;
-  margin-bottom: 8px;
+  min-width: 0;
+  margin-bottom: 10px;
 }
 
 .baris-form:last-of-type {
@@ -363,7 +351,7 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .baris-form label {
   flex: 0 0 160px;
-  min-width: 110px;
+  min-width: 0;
   font-weight: 600;
   font-size: 14px;
   color: var(--teks-label);
@@ -372,9 +360,9 @@ body:has(#toggle-sidebar:checked) .sidebar {
 .baris-form input,
 .baris-form select {
   flex: 1 1 220px;
-  min-width: 240px;
-  max-width: 100%;
-  height: 36px;
+  min-width: 0;
+  width: 100%;
+  height: 38px;
   padding: 6px 12px;
   font-size: 14px;
   background-color: var(--latar-input);
@@ -393,6 +381,7 @@ body:has(#toggle-sidebar:checked) .sidebar {
 }
 
 .baris-form span {
+  flex-shrink: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--teks-muted);
@@ -425,15 +414,17 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .laporan-bank {
   margin-top: 24px;
+  min-width: 0;
 }
 
 .blok-laporan {
   margin-bottom: 18px;
   border: 1px solid var(--garis-form);
   border-radius: 6px;
-  overflow: hidden;
+  overflow-x: auto;
   background: var(--latar-kartu);
   break-inside: avoid;
+  -webkit-overflow-scrolling: touch;
 }
 
 .judul-blok {
@@ -446,7 +437,8 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .baris-laporan {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 9px 14px;
   border-top: 1px solid var(--garis-pemisah);
   font-size: 14px;
@@ -465,20 +457,6 @@ body:has(#toggle-sidebar:checked) .sidebar {
   font-size: 13.5px !important;
 }
 
-@media (max-width: 640px) {
-  .baris-form {
-    flex-wrap: wrap;
-  }
-
-  .baris-form label,
-  .baris-form input,
-  .baris-form select {
-    flex: 1 1 100%;
-    min-width: 0;
-    width: 100%;
-  }
-}
-
 /* =========================================
 6. HALAMAN BERANDA (TOP NAVBAR, AMBIENT BG & KARTU)
    ========================================= */
@@ -491,7 +469,7 @@ body:has(#toggle-sidebar:checked) .sidebar {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 14px 36px;
   background: linear-gradient(90deg, var(--biru-gelap) 0%, var(--biru-sedang) 100%);
   color: var(--teks-putih);
@@ -502,6 +480,7 @@ body:has(#toggle-sidebar:checked) .sidebar {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  min-width: 0;
 }
 
 .brand-logo {
@@ -547,7 +526,6 @@ body:has(#toggle-sidebar:checked) .sidebar {
 .topnav .nav-link-riwayat:hover {
   background: rgba(255, 255, 255, 0.26);
   border-color: var(--teks-putih);
-  text-decoration: none;
 }
 
 .topnav .nav-link.active {
@@ -668,6 +646,7 @@ body:has(#toggle-sidebar:checked) .sidebar {
 
 .aksi-beranda {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 12px;
@@ -706,22 +685,8 @@ body:has(#toggle-sidebar:checked) .sidebar {
   background-color: var(--latar-badge);
 }
 
-@media (max-width: 640px) {
-  .topbar {
-    padding: 14px 20px;
-  }
-
-  .kartu-pengantar {
-    padding: 26px 20px;
-  }
-
-  .kartu-pengantar h1 {
-    font-size: 23px;
-  }
-}
-
 /* =========================================
-7. KPI, AKSI LAPORAN, DRAWER RIWAYAT & PRINT
+7. KPI, AKSI LAPORAN, DRAWER RIWAYAT & TABEL
    ========================================= */
 .grid-kpi {
   display: grid;
@@ -821,14 +786,6 @@ body:has(#toggle-sidebar:checked) .sidebar {
   background: #f1f5f9;
 }
 
-@media (max-width: 600px) {
-  .aksi-laporan button,
-  .aksi-laporan .tombol-cetak,
-  .aksi-laporan .tombol-sekunder {
-    flex: 1 1 100%;
-  }
-}
-
 .catatan-edukasi {
   margin-top: 16px;
   padding-top: 12px;
@@ -911,48 +868,11 @@ body:has(#toggle-sidebar:checked) .sidebar {
   cursor: pointer;
 }
 
-/* Mode cetak bersih untuk presentasi / laporan */
-@media print {
-  .topbar,
-  .sidebar,
-  .tombol-toggle-sidebar,
-  .baris-preset,
-  #btn-hitung,
-  .aksi-laporan,
-  .panel-info-samping,
-  .btn-ikon-info,
-  .nav-link-riwayat,
-  .panel-riwayat,
-  .panel-riwayat-backdrop {
-    display: none !important;
-  }
-
-  body,
-  .main-content,
-  .kotak-simulasi,
-  .laporan-bank {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: #ffffff !important;
-  }
-
-  .blok-laporan,
-  .kartu-kpi {
-    break-inside: avoid;
-  }
-}
-
-/* =========================================
-   GARIS BATAS TABEL ANGSURAN (KOLOM & BARIS)
-   ========================================= */
+/* Garis batas tabel angsuran (kolom & baris) */
 .laporan-bank table,
 .blok-laporan table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: auto;
   background: var(--latar-kartu);
   font-size: 13.5px;
 }
@@ -986,7 +906,6 @@ body:has(#toggle-sidebar:checked) .sidebar {
   background: #fdf2f8;
 }
 
-/* Baris Total (kalau pakai <tfoot> atau baris terakhir tebal) */
 .laporan-bank tfoot td,
 .laporan-bank tfoot th,
 .blok-laporan tfoot td,
@@ -999,7 +918,6 @@ body:has(#toggle-sidebar:checked) .sidebar {
   border-top-width: 2px;
 }
 
-/* Perataan angka rupiah (opsional, tidak merusak kolom teks/tanggal) */
 .laporan-bank th:nth-child(n+3),
 .laporan-bank td:nth-child(n+3),
 .blok-laporan th:nth-child(n+3),
@@ -1015,12 +933,106 @@ body:has(#toggle-sidebar:checked) .sidebar {
   text-align: center;
 }
 
-/* Scroll horizontal aman di layar sempit */
-.blok-laporan {
-  overflow-x: auto;
+/* =========================================
+8. RESPONSIF (TABLET & HP / SPLIT SCREEN)
+   ========================================= */
+@media (max-width: 768px) {
+  .app-body {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    display: none;
+    padding: 16px;
+  }
+
+  .sidebar.is-open,
+  .sidebar.open,
+  body:has(#toggle-sidebar:checked) .sidebar {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .main-content {
+    padding: 18px 16px;
+  }
+
+  .kotak-simulasi {
+    padding: 16px 14px;
+  }
+
+  .baris-form {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .baris-form label,
+  .baris-form input,
+  .baris-form select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .topbar {
+    padding: 12px 16px;
+  }
+
+  .kartu-pengantar {
+    padding: 26px 20px;
+  }
+
+  .kartu-pengantar h1 {
+    font-size: 23px;
+  }
+
+  .aksi-laporan button,
+  .aksi-laporan .tombol-cetak,
+  .aksi-laporan .tombol-sekunder {
+    flex: 1 1 100%;
+  }
 }
 
+/* =========================================
+9. MODE CETAK
+   ========================================= */
 @media print {
+  .topbar,
+  .sidebar,
+  .tombol-toggle-sidebar,
+  .baris-preset,
+  #btn-hitung,
+  .aksi-laporan,
+  .panel-info-samping,
+  .btn-ikon-info,
+  .nav-link-riwayat,
+  .panel-riwayat,
+  .panel-riwayat-backdrop {
+    display: none !important;
+  }
+
+  body,
+  body.layout-topbar,
+  .main-content,
+  .kotak-simulasi,
+  .laporan-bank {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  .blok-laporan,
+  .kartu-kpi {
+    break-inside: avoid;
+  }
+
   .laporan-bank table,
   .blok-laporan table,
   .laporan-bank th,

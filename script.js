@@ -2,13 +2,53 @@ const elModal = document.getElementById('modal');
 const elTenor = document.getElementById('jangka-waktu');
 const elBunga = document.getElementById('suku-bunga');
 const elTanggal = document.getElementById('tanggal');
-const elMetode = document.getElementById('metode-bayar');
 const btnHitung = document.getElementById('btn-hitung');
 
 const STORAGE_RIWAYAT = 'simulasi_kredit_riwayat_v1';
 const STORAGE_DRAFT = 'simulasi_kredit_draft_v1';
 
+const NF_ID = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+const NF_PCT = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+const MODE_CONFIG = {
+  flat: {
+    file: 'Bungaflat.html',
+    labelPendek: 'Bunga Flat',
+    labelBank: 'Flat / Tetap',
+    judulTabel: 'TABEL ANGSURAN BUNGA FLAT'
+  },
+  efektif: {
+    file: 'Bungaefektif.html',
+    labelPendek: 'Bunga Efektif',
+    labelBank: 'Efektif',
+    judulTabel: 'TABEL ANGSURAN BUNGA EFEKTIF'
+  },
+  anuitas: {
+    file: 'Bungaanuitas.html',
+    labelPendek: 'Bunga Anuitas',
+    labelBank: 'Anuitas',
+    judulTabel: 'TABEL ANGSURAN BUNGA ANUITAS'
+  },
+  konversi: {
+    file: 'Bungakonversi.html',
+    labelPendek: 'Konversi Bunga',
+    labelBank: 'Konversi Flat',
+    judulTabel: 'TABEL PERBANDINGAN & KONVERSI'
+  }
+};
+
 let hasilTerakhir = null;
+
+function getMode() {
+  return document.body.dataset.mode || 'flat';
+}
+
+function getModeCfg(mode = getMode()) {
+  return MODE_CONFIG[mode] || MODE_CONFIG.flat;
+}
 
 function ambilAngka(teks) {
   const bersih = String(teks || '').replace(/[^\d]/g, '');
@@ -16,16 +56,11 @@ function ambilAngka(teks) {
 }
 
 function formatRupiah(nilai) {
-  return 'Rp ' + new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 0
-  }).format(Math.round(nilai));
+  return 'Rp ' + NF_ID.format(Math.round(nilai));
 }
 
 function formatPersen(nilai) {
-  return new Intl.NumberFormat('id-ID', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(nilai) + '%';
+  return NF_PCT.format(nilai) + '%';
 }
 
 function formatTanggalISO(tgl) {
@@ -55,19 +90,18 @@ function buatTanggalJadwal(tanggalStr, bulanKe) {
   const hariTerakhirBulan = new Date(tahunTarget, bulanTarget + 1, 0).getDate();
   const hariTarget = Math.min(baseDate.getDate(), hariTerakhirBulan);
 
-  const tgl = new Date(tahunTarget, bulanTarget, hariTarget);
-  return formatTanggalISO(tgl);
+  return formatTanggalISO(new Date(tahunTarget, bulanTarget, hariTarget));
 }
-
-elModal?.addEventListener('input', (e) => {
-  const angka = ambilAngka(e.target.value);
-  e.target.value = angka ? new Intl.NumberFormat('id-ID').format(angka) : '';
-});
 
 function setTextAman(id, teks) {
   const el = document.getElementById(id);
   if (el) el.textContent = teks;
 }
+
+elModal?.addEventListener('input', (e) => {
+  const angka = ambilAngka(e.target.value);
+  e.target.value = angka ? NF_ID.format(angka) : '';
+});
 
 function renderJadwalStandar({ judul, rows, totalPokok, totalBunga, totalAngsuran, sisaAkhir }) {
   setTextAman('judul-tabel', judul);
@@ -150,7 +184,6 @@ function gambarGrafikBatang(labels, values, warnaList) {
   for (let g = 0; g <= langkah; g++) {
     const ratio = g / langkah;
     const y = padTop + areaH - ratio * areaH;
-    const nilaiGrid = maxVal * ratio;
 
     ctx.strokeStyle = g === 0 ? '#cbd5e1' : '#e2e8f0';
     ctx.lineWidth = g === 0 ? 1.5 : 1;
@@ -160,7 +193,7 @@ function gambarGrafikBatang(labels, values, warnaList) {
     ctx.stroke();
 
     ctx.fillStyle = '#64748b';
-    ctx.fillText(formatRupiah(nilaiGrid), padLeft - 10, y + 4);
+    ctx.fillText(formatRupiah(maxVal * ratio), padLeft - 10, y + 4);
   }
 
   ctx.strokeStyle = '#cbd5e1';
@@ -215,13 +248,12 @@ function gambarGrafikKomposisi(pokok, bunga) {
   const barW = Math.max(120, w - 48);
   const barH = 44;
   const wPokok = (pokok / total) * barW;
-  const wBunga = barW - wPokok;
 
   ctx.fillStyle = '#6366f1';
   ctx.fillRect(x, y, wPokok, barH);
 
   ctx.fillStyle = '#ec4899';
-  ctx.fillRect(x + wPokok, y, wBunga, barH);
+  ctx.fillRect(x + wPokok, y, barW - wPokok, barH);
 
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1.5;
@@ -292,23 +324,22 @@ function renderKPI(items) {
 function eksporCSV() {
   if (!hasilTerakhir) return;
 
-  const lines = [];
-  if (hasilTerakhir.tipe === 'konversi') {
-    lines.push(['Skema', 'Bunga / Tahun', 'Angsuran Bulan 1', 'Total Bunga', 'Total Pembayaran']);
-    hasilTerakhir.rows.forEach((r) => lines.push(r));
-  } else {
-    lines.push(['No', 'Tgl. Angsuran', 'Angsuran Pokok', 'Angsuran Bunga', 'Total Angsuran', 'Sisa Pinjaman']);
-    hasilTerakhir.rows.forEach((r) => {
-      lines.push([
-        r.no,
-        r.tanggal,
-        Math.round(r.pokok),
-        Math.round(r.bunga),
-        Math.round(r.angsuran),
-        Math.round(r.sisa)
-      ]);
-    });
-  }
+  const lines = hasilTerakhir.tipe === 'konversi'
+    ? [
+        ['Skema', 'Bunga / Tahun', 'Angsuran Bulan 1', 'Total Bunga', 'Total Pembayaran'],
+        ...hasilTerakhir.rows
+      ]
+    : [
+        ['No', 'Tgl. Angsuran', 'Angsuran Pokok', 'Angsuran Bunga', 'Total Angsuran', 'Sisa Pinjaman'],
+        ...hasilTerakhir.rows.map((r) => [
+          r.no,
+          r.tanggal,
+          Math.round(r.pokok),
+          Math.round(r.bunga),
+          Math.round(r.angsuran),
+          Math.round(r.sisa)
+        ])
+      ];
 
   const csv = '\uFEFF' + lines
     .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
@@ -335,7 +366,11 @@ function ambilRiwayat() {
 }
 
 function simpanDaftarRiwayat(list) {
-  localStorage.setItem(STORAGE_RIWAYAT, JSON.stringify(list.slice(0, 20)));
+  try {
+    localStorage.setItem(STORAGE_RIWAYAT, JSON.stringify(list.slice(0, 20)));
+  } catch {
+    // Abaikan jika penyimpanan browser diblokir
+  }
   updateBadgeRiwayat();
 }
 
@@ -344,27 +379,13 @@ function updateBadgeRiwayat() {
   if (badge) badge.textContent = String(ambilRiwayat().length);
 }
 
-function namaFileMode(mode) {
-  if (mode === 'efektif') return 'Bungaefektif.html';
-  if (mode === 'anuitas') return 'Bungaanuitas.html';
-  if (mode === 'konversi') return 'Bungakonversi.html';
-  return 'Bungaflat.html';
-}
-
-function labelModePendek(mode) {
-  if (mode === 'efektif') return 'Bunga Efektif';
-  if (mode === 'anuitas') return 'Bunga Anuitas';
-  if (mode === 'konversi') return 'Konversi Bunga';
-  return 'Bunga Flat';
-}
-
 function simpanSimulasiSaatIni() {
   if (!hasilTerakhir) return;
   const list = ambilRiwayat();
   list.unshift({
     id: Date.now(),
     waktu: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
-    mode: hasilTerakhir.mode || document.body.dataset.mode || 'flat',
+    mode: hasilTerakhir.mode || getMode(),
     modal: elModal?.value || '',
     tenor: elTenor?.value || '',
     bunga: elBunga?.value || '',
@@ -388,7 +409,7 @@ function renderDaftarRiwayat() {
   container.innerHTML = list.map((item) => `
     <div class="riwayat-item">
       <div class="riwayat-meta">
-        <span>${labelModePendek(item.mode)}</span>
+        <span>${getModeCfg(item.mode).labelPendek}</span>
         <span>${item.waktu}</span>
       </div>
       <div style="font-size:13px;color:#0f172a;font-weight:600;">
@@ -407,9 +428,8 @@ function renderDaftarRiwayat() {
       const target = ambilRiwayat().find((x) => String(x.id) === btn.dataset.muat);
       if (!target) return;
       localStorage.setItem(STORAGE_DRAFT, JSON.stringify(target));
-      const modeSekarang = document.body.dataset.mode || 'flat';
-      if (target.mode !== modeSekarang) {
-        window.location.href = namaFileMode(target.mode);
+      if (target.mode !== getMode()) {
+        window.location.href = getModeCfg(target.mode).file;
         return;
       }
       terapkanDraftRiwayat(target);
@@ -517,10 +537,9 @@ function pasangAksiTambahan() {
   btnReset.className = 'tombol-sekunder';
   btnReset.textContent = 'Reset Form';
   btnReset.addEventListener('click', () => {
-    if (elModal) elModal.value = '';
-    if (elTenor) elTenor.value = '';
-    if (elBunga) elBunga.value = '';
-    if (elTanggal) elTanggal.value = '';
+    [elModal, elTenor, elBunga, elTanggal].forEach((el) => {
+      if (el) el.value = '';
+    });
     section.style.display = 'none';
     hasilTerakhir = null;
   });
@@ -539,14 +558,7 @@ function pasangAksiTambahan() {
   section.appendChild(note);
 }
 
-function tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, rows, totalPokok, totalBunga, totalAngsuran, sisaAkhir }) {
-  const labelMode = {
-    flat: 'Flat / Tetap',
-    efektif: 'Efektif',
-    anuitas: 'Anuitas',
-    konversi: 'Konversi Flat'
-  };
-
+function isiRingkasanLaporan({ pokok, bulan, bungaLabel, tanggalStr, jenisLabel, awalText, akhirText }) {
   const section = document.getElementById('hasil-simulasi');
   if (section) section.style.display = 'block';
 
@@ -555,23 +567,82 @@ function tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, rows, tot
 
   setTextAman('lap-modal', ': ' + formatRupiah(pokok));
   setTextAman('lap-tenor', `: ${bulan} Bulan`);
-  setTextAman('lap-bunga', `: ${bunga} % / Tahun`);
+  setTextAman('lap-bunga', `: ${bungaLabel}`);
   setTextAman('lap-tanggal', ': ' + tglTampil);
-  setTextAman('lap-jenis', ': ' + (labelMode[mode] || mode));
+  setTextAman('lap-jenis', ': ' + jenisLabel);
+  setTextAman('lap-awal', ': ' + awalText);
+  setTextAman('lap-akhir', ': ' + akhirText);
+}
 
+function hitungJadwal(mode, pokok, bulan, bungaTahunan, tanggalStr) {
+  const rateBulanan = (bungaTahunan / 100) / 12;
+  const pokokFlat = pokok / bulan;
+  const anuitasTetap = mode === 'anuitas'
+    ? (rateBulanan === 0 ? pokokFlat : pokok * (rateBulanan / (1 - Math.pow(1 + rateBulanan, -bulan))))
+    : 0;
+
+  let sisa = pokok;
+  let totalPokok = 0;
+  let totalBunga = 0;
+  let totalAngsuran = 0;
+  const rows = [];
+
+  for (let t = 1; t <= bulan; t++) {
+    let bunga = pokok * rateBulanan;
+    let pokokBulanan = pokokFlat;
+
+    if (mode === 'efektif') {
+      bunga = sisa * rateBulanan;
+    } else if (mode === 'anuitas') {
+      bunga = sisa * rateBulanan;
+      pokokBulanan = anuitasTetap - bunga;
+    }
+
+    const angsuran = mode === 'anuitas' ? anuitasTetap : pokokBulanan + bunga;
+    rows.push({
+      no: t,
+      tanggal: buatTanggalJadwal(tanggalStr, t),
+      pokok: pokokBulanan,
+      bunga,
+      angsuran,
+      sisa
+    });
+
+    sisa = Math.max(0, sisa - pokokBulanan);
+    totalPokok += pokokBulanan;
+    totalBunga += bunga;
+    totalAngsuran += angsuran;
+  }
+
+  return {
+    pokokTampil: rows[0]?.pokok ?? pokokFlat,
+    bungaTampil: rows[0]?.bunga ?? 0,
+    angsuranTampil: rows[0]?.angsuran ?? 0,
+    totalPokok,
+    totalBunga,
+    totalAngsuran,
+    sisaAkhir: sisa,
+    rows
+  };
+}
+
+function tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, rows, totalPokok, totalBunga, totalAngsuran, sisaAkhir }) {
+  const cfg = getModeCfg(mode);
   const awal = rows[0]?.angsuran ?? 0;
   const akhir = rows[rows.length - 1]?.angsuran ?? 0;
-  setTextAman('lap-awal', ': ' + formatRupiah(awal));
-  setTextAman('lap-akhir', ': ' + formatRupiah(akhir));
 
-  const judulMap = {
-    flat: 'TABEL ANGSURAN BUNGA FLAT',
-    efektif: 'TABEL ANGSURAN BUNGA EFEKTIF',
-    anuitas: 'TABEL ANGSURAN BUNGA ANUITAS'
-  };
+  isiRingkasanLaporan({
+    pokok,
+    bulan,
+    bungaLabel: `${bunga} % / Tahun`,
+    tanggalStr,
+    jenisLabel: cfg.labelBank,
+    awalText: formatRupiah(awal),
+    akhirText: formatRupiah(akhir)
+  });
 
   renderJadwalStandar({
-    judul: judulMap[mode] || 'TABEL ANGSURAN',
+    judul: cfg.judulTabel,
     rows,
     totalPokok,
     totalBunga,
@@ -591,7 +662,7 @@ function tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, rows, tot
     : formatRupiah(totalBunga - (pokok * (bunga / 100) * (bulan / 12)));
 
   renderKPI([
-    { label: 'Angsuran Bulan 1', nilai: formatRupiah(rows[0]?.angsuran ?? 0) },
+    { label: 'Angsuran Bulan 1', nilai: formatRupiah(awal) },
     { label: 'Total Bunga', nilai: formatRupiah(totalBunga) },
     { label: 'Total Pembayaran', nilai: formatRupiah(totalAngsuran) },
     { label: 'Selisih Bunga vs Flat', nilai: selisihFlat }
@@ -605,144 +676,23 @@ function tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, rows, tot
   };
 }
 
-function hitungFlat(pokok, bulan, bungaTahunan, tanggalStr) {
-  const bungaBulanan = pokok * (bungaTahunan / 100) / 12;
-  const pokokBulanan = pokok / bulan;
-  let sisa = pokok;
-  let totalPokok = 0;
-  let totalBunga = 0;
-  let totalAngsuran = 0;
-  const rows = [];
-
-  for (let i = 1; i <= bulan; i++) {
-    const angsuran = pokokBulanan + bungaBulanan;
-    rows.push({
-      no: i,
-      tanggal: buatTanggalJadwal(tanggalStr, i),
-      pokok: pokokBulanan,
-      bunga: bungaBulanan,
-      angsuran,
-      sisa
-    });
-    sisa = Math.max(0, sisa - pokokBulanan);
-    totalPokok += pokokBulanan;
-    totalBunga += bungaBulanan;
-    totalAngsuran += angsuran;
-  }
-
-  return {
-    pokokTampil: pokokBulanan,
-    bungaTampil: bungaBulanan,
-    angsuranTampil: pokokBulanan + bungaBulanan,
-    totalPokok,
-    totalBunga,
-    totalAngsuran,
-    sisaAkhir: sisa,
-    rows
-  };
-}
-
-function hitungEfektif(pokok, bulan, bungaTahunan, tanggalStr) {
-  const i = (bungaTahunan / 100) / 12;
-  const pokokBulanan = pokok / bulan;
-  let sisa = pokok;
-  let totalPokok = 0;
-  let totalBunga = 0;
-  let totalAngsuran = 0;
-  const rows = [];
-
-  for (let t = 1; t <= bulan; t++) {
-    const bunga = sisa * i;
-    const angsuran = pokokBulanan + bunga;
-    rows.push({
-      no: t,
-      tanggal: buatTanggalJadwal(tanggalStr, t),
-      pokok: pokokBulanan,
-      bunga,
-      angsuran,
-      sisa
-    });
-    sisa = Math.max(0, sisa - pokokBulanan);
-    totalPokok += pokokBulanan;
-    totalBunga += bunga;
-    totalAngsuran += angsuran;
-  }
-
-  return {
-    pokokTampil: pokokBulanan,
-    bungaTampil: rows[0]?.bunga ?? 0,
-    angsuranTampil: rows[0]?.angsuran ?? 0,
-    totalPokok,
-    totalBunga,
-    totalAngsuran,
-    sisaAkhir: sisa,
-    rows
-  };
-}
-
-function hitungAnuitas(pokok, bulan, bungaTahunan, tanggalStr) {
-  const i = (bungaTahunan / 100) / 12;
-  const angsuranTetap = i === 0
-    ? pokok / bulan
-    : pokok * (i / (1 - Math.pow(1 + i, -bulan)));
-
-  let sisa = pokok;
-  let totalPokok = 0;
-  let totalBunga = 0;
-  let totalAngsuran = 0;
-  const rows = [];
-
-  for (let t = 1; t <= bulan; t++) {
-    const bunga = sisa * i;
-    const pokokBulanan = angsuranTetap - bunga;
-    rows.push({
-      no: t,
-      tanggal: buatTanggalJadwal(tanggalStr, t),
-      pokok: pokokBulanan,
-      bunga,
-      angsuran: angsuranTetap,
-      sisa
-    });
-    sisa = Math.max(0, sisa - pokokBulanan);
-    totalPokok += pokokBulanan;
-    totalBunga += bunga;
-    totalAngsuran += angsuranTetap;
-  }
-
-  return {
-    pokokTampil: rows[0]?.pokok ?? 0,
-    bungaTampil: rows[0]?.bunga ?? 0,
-    angsuranTampil: angsuranTetap,
-    totalPokok,
-    totalBunga,
-    totalAngsuran,
-    sisaAkhir: sisa,
-    rows
-  };
-}
-
 function renderTabelKonversi(pokok, bulan, bungaFlatTahunan, tanggalStr) {
   const effTahunan = (bungaFlatTahunan / 100) * ((2 * bulan) / (bulan + 1)) * 100;
-  const flat = hitungFlat(pokok, bulan, bungaFlatTahunan, tanggalStr);
-  const efektif = hitungEfektif(pokok, bulan, effTahunan, tanggalStr);
-  const anuitas = hitungAnuitas(pokok, bulan, effTahunan, tanggalStr);
+  const flat = hitungJadwal('flat', pokok, bulan, bungaFlatTahunan, tanggalStr);
+  const efektif = hitungJadwal('efektif', pokok, bulan, effTahunan, tanggalStr);
+  const anuitas = hitungJadwal('anuitas', pokok, bulan, effTahunan, tanggalStr);
 
-  const section = document.getElementById('hasil-simulasi');
-  if (section) section.style.display = 'block';
+  isiRingkasanLaporan({
+    pokok,
+    bulan,
+    bungaLabel: `${bungaFlatTahunan} % / Tahun (Setara: ${formatPersen(effTahunan)})`,
+    tanggalStr,
+    jenisLabel: 'Konversi Flat ke Efektif & Anuitas',
+    awalText: `${formatRupiah(flat.angsuranTampil)} / bulan (Flat)`,
+    akhirText: `${formatRupiah(anuitas.angsuranTampil)} / bulan (Anuitas)`
+  });
 
-  const tglBase = parseTanggalInput(tanggalStr);
-  const tglTampil = tglBase ? formatTanggalISO(tglBase) : '-';
-
-  setTextAman('lap-modal', ': ' + formatRupiah(pokok));
-  setTextAman('lap-tenor', `: ${bulan} Bulan`);
-  setTextAman('lap-bunga', `: ${bungaFlatTahunan} % / Tahun (Setara: ${formatPersen(effTahunan)})`);
-  setTextAman('lap-tanggal', ': ' + tglTampil);
-  setTextAman('lap-jenis', ': Konversi Flat ke Efektif & Anuitas');
-
-  setTextAman('lap-awal', ': ' + formatRupiah(flat.angsuranTampil) + ' / bulan (Flat)');
-  setTextAman('lap-akhir', ': ' + formatRupiah(anuitas.angsuranTampil) + ' / bulan (Anuitas)');
-
-  setTextAman('judul-tabel', 'TABEL PERBANDINGAN & KONVERSI');
+  setTextAman('judul-tabel', MODE_CONFIG.konversi.judulTabel);
   const head = document.getElementById('head-tabel-angsuran');
   if (head) {
     head.innerHTML = `
@@ -756,31 +706,23 @@ function renderTabelKonversi(pokok, bulan, bungaFlatTahunan, tanggalStr) {
     `;
   }
 
+  const skemaRows = [
+    ['Bunga Flat', bungaFlatTahunan, flat],
+    ['Bunga Efektif (Setara)', effTahunan, efektif],
+    ['Bunga Anuitas (Setara)', effTahunan, anuitas]
+  ];
+
   const body = document.getElementById('body-tabel-angsuran');
   if (body) {
-    body.innerHTML = `
+    body.innerHTML = skemaRows.map(([nama, rate, h]) => `
       <tr>
-        <td>Bunga Flat</td>
-        <td>${formatPersen(bungaFlatTahunan)}</td>
-        <td>${formatRupiah(flat.angsuranTampil)}</td>
-        <td>${formatRupiah(flat.totalBunga)}</td>
-        <td>${formatRupiah(flat.totalAngsuran)}</td>
+        <td>${nama}</td>
+        <td>${formatPersen(rate)}</td>
+        <td>${formatRupiah(h.angsuranTampil)}</td>
+        <td>${formatRupiah(h.totalBunga)}</td>
+        <td>${formatRupiah(h.totalAngsuran)}</td>
       </tr>
-      <tr>
-        <td>Bunga Efektif (Setara)</td>
-        <td>${formatPersen(effTahunan)}</td>
-        <td>${formatRupiah(efektif.angsuranTampil)}</td>
-        <td>${formatRupiah(efektif.totalBunga)}</td>
-        <td>${formatRupiah(efektif.totalAngsuran)}</td>
-      </tr>
-      <tr>
-        <td>Bunga Anuitas (Setara)</td>
-        <td>${formatPersen(effTahunan)}</td>
-        <td>${formatRupiah(anuitas.angsuranTampil)}</td>
-        <td>${formatRupiah(anuitas.totalBunga)}</td>
-        <td>${formatRupiah(anuitas.totalAngsuran)}</td>
-      </tr>
-    `;
+    `).join('');
   }
 
   const foot = document.getElementById('foot-tabel-angsuran');
@@ -808,16 +750,18 @@ function renderTabelKonversi(pokok, bulan, bungaFlatTahunan, tanggalStr) {
     tipe: 'konversi',
     mode: 'konversi',
     ringkasan: 'Efektif Setara: ' + formatPersen(effTahunan),
-    rows: [
-      ['Bunga Flat', formatPersen(bungaFlatTahunan), Math.round(flat.angsuranTampil), Math.round(flat.totalBunga), Math.round(flat.totalAngsuran)],
-      ['Bunga Efektif (Setara)', formatPersen(effTahunan), Math.round(efektif.angsuranTampil), Math.round(efektif.totalBunga), Math.round(efektif.totalAngsuran)],
-      ['Bunga Anuitas (Setara)', formatPersen(effTahunan), Math.round(anuitas.angsuranTampil), Math.round(anuitas.totalBunga), Math.round(anuitas.totalAngsuran)]
-    ]
+    rows: skemaRows.map(([nama, rate, h]) => [
+      nama,
+      formatPersen(rate),
+      Math.round(h.angsuranTampil),
+      Math.round(h.totalBunga),
+      Math.round(h.totalAngsuran)
+    ])
   };
 }
 
 btnHitung?.addEventListener('click', () => {
-  const mode = document.body.dataset.mode || 'flat';
+  const mode = getMode();
   const pokok = ambilAngka(elModal?.value);
   const bulan = Number(elTenor?.value);
   const bunga = Number(elBunga?.value);
@@ -828,18 +772,13 @@ btnHitung?.addEventListener('click', () => {
     return;
   }
 
-  if (mode === 'flat') {
-    const h = hitungFlat(pokok, bulan, bunga, tanggalStr);
-    tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, ...h });
-  } else if (mode === 'efektif') {
-    const h = hitungEfektif(pokok, bulan, bunga, tanggalStr);
-    tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, ...h });
-  } else if (mode === 'anuitas') {
-    const h = hitungAnuitas(pokok, bulan, bunga, tanggalStr);
-    tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, ...h });
-  } else if (mode === 'konversi') {
+  if (mode === 'konversi') {
     renderTabelKonversi(pokok, bulan, bunga, tanggalStr);
+    return;
   }
+
+  const h = hitungJadwal(mode, pokok, bulan, bunga, tanggalStr);
+  tampilkanLaporanBank({ mode, pokok, bulan, bunga, tanggalStr, ...h });
 });
 
 function tutupInfoPanel() {
@@ -849,7 +788,7 @@ function tutupInfoPanel() {
     panel.classList.remove('aktif');
     panel.setAttribute('hidden', '');
   }
-  if (btn) btn.setAttribute('aria-expanded', 'false');
+  btn?.setAttribute('aria-expanded', 'false');
 }
 
 function toggleInfoPanel(event) {
@@ -860,11 +799,7 @@ function toggleInfoPanel(event) {
 
   const akanAktif = !panel.classList.contains('aktif');
   panel.classList.toggle('aktif', akanAktif);
-  if (akanAktif) {
-    panel.removeAttribute('hidden');
-  } else {
-    panel.setAttribute('hidden', '');
-  }
+  panel.toggleAttribute('hidden', !akanAktif);
   btn?.setAttribute('aria-expanded', String(akanAktif));
 }
 
@@ -886,8 +821,7 @@ function cekDraftRiwayat() {
     const raw = localStorage.getItem(STORAGE_DRAFT);
     if (!raw) return;
     const draft = JSON.parse(raw);
-    const modeSekarang = document.body.dataset.mode || 'flat';
-    if (draft && draft.mode === modeSekarang) {
+    if (draft && draft.mode === getMode()) {
       localStorage.removeItem(STORAGE_DRAFT);
       terapkanDraftRiwayat(draft);
     }
@@ -913,4 +847,3 @@ window.addEventListener('pageshow', () => {
   updateBadgeRiwayat();
 });
 window.addEventListener('pagehide', tutupInfoPanel);
-
