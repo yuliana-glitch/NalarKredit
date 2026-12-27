@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NalarKredit - Bunga Anuitas</title>
+  <link rel="stylesheet" href="Style.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none'%3E%3Crect width='44' height='44' rx='12' fill='%23eff6ff'/%3E%3Cpath d='M12 28L19 21L24 25L32 15' stroke='%232563eb' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='15' r='3.5' fill='%231e3a8a'/%3E%3C/svg%3E">
+</head>
+
+<body class="layout-topbar" data-mode="anuitas">
+  <!-- Checkbox CSS-only untuk toggle sidebar (tanpa JS) -->
+  <input type="checkbox" id="toggle-sidebar" class="sr-only-toggle" aria-hidden="true">
+
+  <header class="topbar">
+    <div class="brand-area">
+      <label for="toggle-sidebar" class="tombol-toggle-sidebar" aria-label="Sembunyikan atau tampilkan menu">&#9776;</label>
+      <span class="brand-logo">NALARKREDIT</span>
+    </div>
+
+    <nav class="topnav">
+      <a href="index.html" class="nav-link">&larr; Kembali ke Beranda</a>
+    </nav>
+  </header>
+
+  <div class="app-body" id="appBody">
+    <aside class="sidebar">
+      <ul class="menu-list">
+        <li class="menu-item"><a href="Bungaflat.html">Simulasi Bunga Flat</a></li>
+        <li class="menu-item"><a href="Bungaefektif.html">Simulasi Bunga Efektif</a></li>
+        <li class="menu-item active"><a href="Bungaanuitas.html">Simulasi Bunga Anuitas</a></li>
+        <li class="menu-item"><a href="Bungakonversi.html">Konversi Bunga Flat Ke Efektif dan Anuitas</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="header-judul-info">
+        <h1>BUNGA ANUITAS</h1>
+
+        <div class="info-anchor">
+          <button
+            type="button"
+            class="btn-ikon-info"
+            onclick="toggleInfoPanel(event)"
+            aria-expanded="false"
+            aria-controls="panel-info-samping"
+            title="Lihat Pengertian &amp; Rumus"
+          >
+            i
+          </button>
+
+          <aside id="panel-info-samping" class="panel-info-samping" aria-label="Informasi Bunga Anuitas">
+            <div class="panel-info-header">
+              <strong>Bunga Anuitas</strong>
+              <button type="button" class="btn-tutup-panel" onclick="tutupInfoPanel()" aria-label="Tutup">&times;</button>
+            </div>
+            <p>
+              Modifikasi bunga efektif agar total angsuran bulanan tetap sama; porsi bunga mengecil dan porsi pokok membesar.
+            </p>
+            <div class="rumus-info">Rumus: Pokok × [ i ÷ (1 − (1 + i)<sup>−n</sup>) ]</div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="kotak-simulasi">
+        <h2>SIMULASI KREDIT BUNGA ANUITAS</h2>
+        <br>
+
+        <div class="baris-form">
+          <label for="modal">Jumlah Pinjaman</label>
+          <input type="text" id="modal" inputmode="numeric" placeholder="Contoh: 200.000">
+        </div>
+        <br>
+
+        <div class="baris-form">
+          <label for="jangka-waktu">Jangka waktu</label>
+          <input type="number" id="jangka-waktu" min="1" placeholder="12">
+          <span>Bulan</span>
+        </div>
+        <br>
+
+        <div class="baris-form">
+          <label for="suku-bunga">Suku Bunga</label>
+          <input type="number" id="suku-bunga" step="any" min="0" placeholder="2">
+          <span>% / Tahun</span>
+        </div>
+        <br>
+
+        <div class="baris-form">
+          <label for="tanggal">Tanggal Pinjaman</label>
+          <input type="date" id="tanggal">
+        </div>
+        <br>
+
+        <button type="button" id="btn-hitung">Hitung Simulasi</button>
+
+        <section id="hasil-simulasi" class="laporan-bank" style="display: none;">
+          <div class="blok-laporan">
+            <div class="judul-blok">DATA PINJAMAN</div>
+            <div class="baris-laporan"><span>Jumlah Pinjaman</span><strong id="lap-modal">-</strong></div>
+            <div class="baris-laporan"><span>Jangka Waktu</span><strong id="lap-tenor">-</strong></div>
+            <div class="baris-laporan"><span>Suku Bunga</span><strong id="lap-bunga">-</strong></div>
+            <div class="baris-laporan"><span>Tanggal Pinjaman</span><strong id="lap-tanggal">-</strong></div>
+            <div class="baris-laporan"><span>Jenis Bunga</span><strong id="lap-jenis">-</strong></div>
+          </div>
+
+          <div class="blok-laporan">
+            <div class="judul-blok">ANGSURAN PINJAMAN</div>
+            <div class="baris-laporan"><span>Angsuran Awal</span><strong id="lap-awal">-</strong></div>
+            <div class="baris-laporan"><span>Angsuran Terakhir</span><strong id="lap-akhir">-</strong></div>
+          </div>
+
+          <div class="blok-laporan">
+            <div class="judul-blok">TABEL ANGSURAN</div>
+            <div style="overflow-x: auto;">
+              <table class="tabel-angsuran">
+                <thead id="head-tabel-angsuran">
+                  <tr>
+                    <th>No</th>
+                    <th>Tgl. Angsuran</th>
+                    <th>Angsuran Pokok</th>
+                    <th>Angsuran Bunga</th>
+                    <th>Total Angsuran</th>
+                    <th>Sisa Pinjaman</th>
+                  </tr>
+                </thead>
+                <tbody id="body-tabel-angsuran"></tbody>
+                <tfoot id="foot-tabel-angsuran"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="blok-laporan" id="blok-grafik">
+            <div class="judul-blok" id="judul-grafik">GRAFIK SIMULASI</div>
+            <div style="padding: 12px;">
+              <canvas id="kanvas-grafik" width="800" height="320" style="width: 100%; height: auto; display: block;"></canvas>
+            </div>
+          </div>
+
+          <button type="button" class="tombol-cetak" onclick="window.print()">Cetak</button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
