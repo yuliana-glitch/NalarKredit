@@ -457,6 +457,14 @@ body:has(#toggle-sidebar:checked) .sidebar {
   font-size: 13.5px !important;
 }
 
+.aksi-laporan .tombol-cetak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 10px 14px;
+}
+
 /* =========================================
 6. HALAMAN BERANDA (TOP NAVBAR, AMBIENT BG & KARTU)
    ========================================= */
